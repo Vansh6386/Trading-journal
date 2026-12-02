@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head><script>window.claude={use:async function(){return{save:async function(o){if(!Android.save(o.filename,o.data))throw new Error("save failed")}}}}</script><meta charset="utf-8"><title>Trading journal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+*{box-sizing:border-box}
+:root{--bg:#f4f5f2;--cd:#fff;--tx:#161a17;--mu:#667069;--bd:#dfe3dd;--ac:#0b6b50;--ok:#15803d;--no:#b42318;--wn:#a15c07;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1311;--cd:#171c19;--tx:#e9eeea;--mu:#8e9a92;--bd:#27302b;--ac:#3ecf9f;--ok:#4ade80;--no:#f87171;--wn:#fbbf24}}
+:root[data-theme=dark]{--bg:#0f1311;--cd:#171c19;--tx:#e9eeea;--mu:#8e9a92;--bd:#27302b;--ac:#3ecf9f;--ok:#4ade80;--no:#f87171;--wn:#fbbf24}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header,nav,main,#warn{max-width:760px;margin:0 auto;padding:8px 14px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+h1{font-size:20px;margin:0}h2{margin:0 0 8px}h3{margin:20px 0 6px;font-size:15px}
+nav{display:flex;gap:6px;overflow-x:auto}
+nav button{white-space:nowrap;background:none;border:1px solid var(--bd);color:var(--mu)}
+nav button.on{background:var(--ac);border-color:var(--ac);color:var(--bg);font-weight:600}
+button,select,input,textarea{font:inherit;color:var(--tx);background:var(--cd);border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
+button{cursor:pointer}button.pri{background:var(--ac);border-color:var(--ac);color:var(--bg);font-weight:600}
+:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+label{display:block;font-size:13px;color:var(--mu);margin:8px 0 0}
+label>input,label>select,label>textarea{display:block;width:100%;margin-top:3px;color:var(--tx)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0}
+.k,.tc,.ac{background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:10px 12px}
+.k small{display:block;color:var(--mu)}.k b{font-size:20px}
+.g{color:var(--ok)}.r{color:var(--no)}.mu,.mut,small{color:var(--mu)}
+.wn{background:var(--cd);border:1px solid var(--wn);color:var(--wn);border-radius:8px;padding:8px 12px;margin:0}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mu);font-weight:500}
+.tc{margin:8px 0}.tc summary{display:flex;justify-content:space-between;gap:8px;cursor:pointer}.tc p{margin:6px 0}
+.pre{white-space:pre-wrap}
+.bar{margin:8px 0}.bar div{height:8px;background:var(--bd);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}.bar.bad i{background:var(--no)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.ch{display:flex!important;align-items:center;gap:4px;border:1px solid var(--bd);border-radius:16px;padding:3px 10px;margin:0;color:var(--tx)}.ch input{width:auto;margin:0}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);overflow:auto;padding:max(10px,env(safe-area-inset-top,0px)) 10px max(10px,env(safe-area-inset-bottom,0px));z-index:5}
+.sheet{max-width:640px;margin:0 auto;background:var(--bg);border-radius:12px;padding:14px}
+.drop{display:block;border:2px dashed var(--bd);border-radius:10px;padding:16px;text-align:center;cursor:pointer;margin-top:12px}
+.pp{display:flex;gap:8px;align-items:center;margin-top:8px}.pp img,.th{height:64px;border-radius:6px;cursor:pointer}.pp select{width:auto}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.zm{position:fixed;inset:0;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;z-index:9}.zm img{max-width:96%;max-height:96%}
+ol li{margin:4px 0}
+</style></head><body>
+<header><h1>Trading journal</h1><select id="as" onchange="acc=this.value;render()" aria-label="Account"></select></header>
+<nav id="nav"></nav><div id="warn"></div><main id="main"></main><div id="ov"></div>
+<script>
+const T0=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const TABS=[['dash','Dashboard'],['jr','Journal'],['day','Daily'],['ac','Accounts'],['rv','Review'],['bk','Backup'],['hw','How to use']];
+const EM=['Calm','Confident','Anxious','Greedy','Fearful','Frustrated','Bored','Euphoric'];
+const MI=['Moved stop','Oversized','Revenge trade','FOMO entry','Broke daily rules','Exited early','No clear setup','Overtraded'];
+const TG=['Before','Entry','After','HTF','Other'];
+let S={accounts:[],trades:[],daily:{},chk:{},lastBackup:0},tab='dash',acc='all',pics=[],warn=0,db,tm,dd=T0();
+const $=s=>document.querySelector(s),uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const m=n=>isFinite(n)?(n<0?'-$':'$')+Math.abs(n).toFixed(2):'–',f=(n,d=1)=>isFinite(n)?n.toFixed(d):'–',sum=a=>a.reduce((x,t)=>x+t.pnl,0);
+const tr=()=>S.trades.filter(t=>acc==='all'||t.acc===acc);
+/* storage */
+function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('tj',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>res(r.result);r.onerror=()=>rej()}catch(e){rej(e)}})}
+async function load(){try{db=await idb();return await new Promise(r=>{const q=db.transaction('k').objectStore('k').get('s');q.onsuccess=()=>r(q.result);q.onerror=()=>r()})}catch(e){warn=1}}
+function put(){if(!db){warn=1;return}try{const tx=db.transaction('k','readwrite');tx.objectStore('k').put(S,'s');tx.onerror=()=>{warn=1;render()}}catch(e){warn=1;render()}}
+function save(){clearTimeout(tm);tm=setTimeout(put,400)}
+/* stats */
+function st(ts){const n=ts.length,w=ts.filter(t=>t.pnl>0),gp=sum(w),gl=-sum(ts.filter(t=>t.pnl<0)),net=gp-gl,rs=ts.filter(t=>t.r!==''&&t.r!=null);let c=0,pk=0,dd=0;[...ts].sort((a,b)=>a.date<b.date?-1:1).forEach(t=>{c+=t.pnl;pk=Math.max(pk,c);dd=Math.max(dd,pk-c)});
+return{n,net,dd,wr:n?w.length/n*100:NaN,avgR:rs.length?rs.reduce((a,t)=>a+ +t.r,0)/rs.length:NaN,pf:gl?gp/gl:(gp?Infinity:NaN),exp:n?net/n:NaN,pp:n?ts.filter(t=>t.plan==='yes').length/n*100:NaN}}
+const k=(l,v,c='')=>`<div class="k"><small>${l}</small><br><b class="${c}">${v}</b></div>`;
+function grp(h,key){const g={};tr().forEach(t=>[].concat(key(t)).filter(Boolean).forEach(x=>(g[x]=g[x]||[]).push(t)));
+const rows=Object.entries(g).map(([x,a])=>{const s=st(a);return`<tr><td>${esc(x)}${s.n<20?' <small>(under 20)</small>':''}</td><td>${s.n}</td><td>${f(s.wr,0)}%</td><td class="${s.net<0?'r':'g'}">${m(s.net)}</td><td>${m(s.exp)}</td></tr>`}).join('');
+return`<h3>${h}</h3>`+(rows?`<div class="tw"><table><tr><th></th><th>Trades</th><th>Win</th><th>P&amp;L</th><th>Per trade</th></tr>${rows}</table></div>`:'<p class="mut">No data yet.</p>')}
+/* views */
+const V={
+dash(){const s=st(tr());return`<button class="pri" onclick="openF()">+ Trade</button><div class="kp">${k('Net P&amp;L',m(s.net),s.net<0?'r':'g')}${k('Win rate',f(s.wr,0)+'%')}${k('Avg R',f(s.avgR,2))}${k('Profit factor',f(s.pf,2))}${k('Expectancy',m(s.exp))}${k('Max drawdown',m(s.dd))}${k('Plan followed',f(s.pp,0)+'%')}</div>
+<p class="mut">Plan followed is the number that matters most. A profit factor above 1.5 over 50+ trades is a good sign. Don’t draw conclusions from rows with fewer than 20 trades.</p>`
++grp('Cost of mistakes',t=>t.mist)+grp('By setup',t=>t.set)+grp('By pair',t=>t.pair)+grp('By session',t=>t.ses)+grp('By weekday',t=>new Date(t.date+'T12:00').toLocaleDateString('en',{weekday:'long'}))+grp('By emotion before',t=>t.eb)},
+jr(){const ts=[...tr()].sort((a,b)=>a.date<b.date?1:-1);return`<button class="pri" onclick="openF()">+ Trade</button>`+(ts.map(card).join('')||'<p class="mut">No trades yet. Tap + Trade after your next trade.</p>')+`<p class="mut">Saved trades can’t be edited, so the record stays honest. Use Add note for new lessons.</p>`},
+day(){const d=S.daily[dd]||{};return`<label>Date<input type="date" value="${dd}" onchange="dd=this.value;render()"></label>`+[['bias','Before the session: bias and key levels'],['rules','Today’s rules: max trades, risk per trade, when you will not trade'],['rev','End of day: what went well, what broke your rules, what you will do tomorrow']].map(([x,l])=>`<label>${l}<textarea rows="4" oninput="sd('${x}',this.value)">${esc(d[x]||'')}</textarea></label>`).join('')+`<p class="mut">Saves as you type.</p>`},
+ac(){return`<h3>Add account</h3><div class="g2"><label>Name<input id="an"></label>${[['ab','Starting balance'],['at','Profit target %'],['ad','Max daily loss %'],['al','Max total loss %']].map(([i,l])=>`<label>${l}<input id="${i}" type="number" step="any"></label>`).join('')}</div><div class="row"><button class="pri" onclick="addA()">Save account</button></div><p id="am" class="mut">Copy the numbers from your firm’s rules page.</p>`
++S.accounts.map(a=>{const ts=S.trades.filter(t=>t.acc===a.id),net=sum(ts),dn=sum(ts.filter(t=>t.date===T0())),tp=a.tg?Math.max(0,net)/(a.bal*a.tg/100)*100:0,dp=a.dl?Math.max(0,-dn)/(a.bal*a.dl/100)*100:0,lp=a.tl?Math.max(0,-net)/(a.bal*a.tl/100)*100:0;
+return`<div class="ac" style="margin:10px 0"><b>${esc(a.name)}</b> <small>start ${m(a.bal)}, net <span class="${net<0?'r':'g'}">${m(net)}</span></small>${bar('Profit target',tp)}${bar('Today’s loss',dp,1)}${bar('Total drawdown',lp,1)}${dp>=80?'<p class="r"><b>Daily loss warning: treat this as a hard stop for today.</b></p>':''}<div class="row"><button onclick="arm(this,()=>delA('${a.id}'))">Delete</button></div></div>`}).join('')
++`<p class="mut">Bars use your logged P&amp;L and the starting balance. Firms calculate daily loss and drawdown differently and floating losses are not included, so check your firm’s dashboard before deciding how much risk you have left.</p>`},
+rv(){const wk=(()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return d.toISOString().slice(0,10)})(),cut=new Date(Date.now()-6048e5).toISOString().slice(0,10),ts=tr().filter(t=>t.date>=cut).sort((a,b)=>a.pnl-b.pnl),L=a=>a.map(t=>`<div class="tc"><div style="display:flex;justify-content:space-between"><span>${t.date} ${esc(t.pair)} <small>grade ${t.gr}, plan ${t.plan}</small></span><b class="${t.pnl<0?'r':'g'}">${m(t.pnl)}</b></div>${t.pics.map(p=>`<img class="th" src="${p.src}" onclick="zoom(this.src)">`).join(' ')}</div>`).join('')||'<p class="mut">No trades in the last 7 days.</p>';
+const C=['Open your worst 3 trades and their screenshots. Was it the setup or the execution?','Open your best 3 trades. What did they have in common?','On the Dashboard, check Plan followed, Cost of mistakes and By setup.','Pick one thing to improve and write it in your Daily rules.','Export a backup.','After 50 to 100 trades, remove setups and sessions with negative expectancy.'];
+return`<h2>Weekly review</h2><p class="mut">About 30 minutes, every weekend. Showing the last 7 days.</p>`+C.map((c,i)=>`<label class="ch" style="border-radius:8px;margin:6px 0"><input type="checkbox" ${S.chk[wk+i]?'checked':''} onchange="S.chk['${wk}${i}']=this.checked;save()"> ${c}</label>`).join('')+`<h3>Worst 3</h3>${L(ts.filter(t=>t.pnl<0).slice(0,3))}<h3>Best 3</h3>${L(ts.filter(t=>t.pnl>0).slice(-3).reverse())}`},
+bk(){return`<h2>Backup</h2><p>Your data lives only in this browser. Clearing browser data or switching browsers or devices hides your entries, and a lost backup can’t be recovered. Export weekly.</p><p class="mut">Last backup: ${S.lastBackup?new Date(S.lastBackup).toLocaleString():'never'}</p><div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="pri" onclick="expJ()">Export full backup (.json)</button><button onclick="expC()">Export trades (.csv)</button></div><label>Restore from a backup file<input type="file" accept=".json,application/json" onchange="restore(this.files[0])"></label><p id="bm" class="mut"></p><p class="mut">To move to another device: export here, open the journal there, then restore.</p>`},
+hw(){return`<h2>How to use</h2><ol><li>Open Accounts and add each account with the firm’s profit target, max daily loss and max total loss.</li><li>Tap + Trade after every trade. Only pair and P&amp;L are required, but more detail makes the dashboard smarter.</li><li>Paste your entry and exit screenshots (Ctrl+V or Cmd+V) or pick them from your gallery.</li><li>Write your plan in Daily before the session and a short review after it.</li><li>Check the Dashboard every weekend and pick one thing to fix.</li><li>Export a backup every week.</li></ol><h3>Rules</h3><ol><li>Log every trade, including the embarrassing ones.</li><li>Never edit a trade to look better. Add a note instead.</li><li>Grade the execution, not the result. A losing trade that followed your plan is an A.</li><li>Use the same setup names and mistake tags every time.</li><li>Judge yourself on process, not one day’s P&amp;L.</li></ol><p class="mut">This journal is for record keeping, not trading advice. Trading leveraged products carries a high risk of loss.</p>`}};
+const bar=(l,p,loss)=>`<div class="bar ${loss&&p>=80?'bad':''}"><small>${l}: ${f(p,0)}%</small><div><i style="width:${Math.min(100,p)}%"></i></div></div>`;
+function card(t){const a=S.accounts.find(x=>x.id===t.acc);return`<details class="tc"><summary><span>${t.date} <b>${esc(t.pair)}</b> <small>${esc(t.set)}</small></span><b class="${t.pnl<0?'r':'g'}">${m(t.pnl)}</b></summary>
+<p><small>${a?esc(a.name)+', ':''}${t.dir}, ${esc(t.ses)}, grade ${t.gr}, R ${f(+t.r,2)}, risk ${t.rk===''?'–':t.rk+'%'}, plan followed: ${t.plan}, emotion before ${t.eb}, after ${t.ea}</small></p>${t.mist.length?`<p>Mistakes: ${t.mist.join(', ')}</p>`:''}${t.les?`<p class="pre">${esc(t.les)}</p>`:''}
+<div>${t.pics.map(p=>`<figure style="display:inline-block;margin:4px"><img class="th" src="${p.src}" onclick="zoom(this.src)"><figcaption><small>${p.tag}</small></figcaption></figure>`).join('')}</div>
+<label>Add note<input id="n_${t.id}"></label><div class="row"><button onclick="addN('${t.id}')">Add note</button><button onclick="arm(this,()=>delT('${t.id}'))">Delete</button></div></details>`}
+function render(){const o=$('#as');o.innerHTML='<option value="all">All accounts</option>'+S.accounts.map(a=>`<option value="${a.id}" ${a.id===acc?'selected':''}>${esc(a.name)}</option>`).join('');
+$('#nav').innerHTML=TABS.map(([x,l])=>`<button class="${x===tab?'on':''}" onclick="tab='${x}';render()">${l}</button>`).join('');
+$('#warn').innerHTML=warn?'<p class="wn">Your browser blocks storage in this mode, so entries won’t be saved. Open the journal in a normal browser tab.</p>':(S.trades.length&&Date.now()-S.lastBackup>6048e5?'<p class="wn">Your last backup is over a week old. Export one in Backup.</p>':'');
+$('#main').innerHTML=V[tab]()}
+/* actions */
+const sd=(x,v)=>{(S.daily[dd]=S.daily[dd]||{})[x]=v;save()};
+const arm=(b,fn)=>{if(b.dataset.a)fn();else{b.dataset.a=1;b.textContent='Tap again to confirm'}};
+function addA(){const v=i=>$('#'+i).value,bal=parseFloat(v('ab'));if(!v('an').trim()||!(bal>0)){$('#am').textContent='Enter a name and a starting balance.';return}
+S.accounts.push({id:uid(),name:v('an').trim(),bal,tg:parseFloat(v('at'))||0,dl:parseFloat(v('ad'))||0,tl:parseFloat(v('al'))||0});save();render()}
+function delA(id){S.accounts=S.accounts.filter(a=>a.id!==id);S.trades=S.trades.filter(t=>t.acc!==id);if(acc===id)acc='all';save();render()}
+function delT(id){S.trades=S.trades.filter(t=>t.id!==id);save();render()}
+function addN(id){const t=S.trades.find(x=>x.id===id),v=$('#n_'+id).value.trim();if(!v)return;t.les=(t.les?t.les+'\n':'')+'['+T0()+'] '+v;save();render()}
+const zoom=s=>{const d=document.createElement('div');d.className='zm';d.innerHTML='<img src="'+s+'">';d.onclick=()=>d.remove();document.body.appendChild(d)};
+function openF(){pics=[];const o=(a,s)=>a.map(x=>`<option ${x===s?'selected':''}>${x}</option>`).join(''),sets=[...new Set(S.trades.map(t=>t.set).filter(Boolean))];
+$('#ov').innerHTML=`<div class="ov"><div class="sheet"><h2>New trade</h2><label>Account<select id="f_acc">${S.accounts.map(a=>`<option value="${a.id}" ${a.id===acc?'selected':''}>${esc(a.name)}</option>`).join('')||'<option value="">No account yet</option>'}</select></label>
+<div class="g2"><label>Date<input id="f_date" type="date" value="${T0()}"></label><label>Pair *<input id="f_pair"></label><label>Direction<select id="f_dir">${o(['Long','Short'])}</select></label><label>Session<select id="f_ses">${o(['Asia','London','New York','Other'])}</select></label>
+<label>Setup<input id="f_set" list="sl"></label><datalist id="sl">${sets.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><label>Risk %<input id="f_rk" type="number" step="any"></label>
+${[['en','Entry'],['sl2','Stop loss'],['tp','Take profit'],['ex','Exit']].map(([i,l])=>`<label>${l}<input id="f_${i}" type="number" step="any"></label>`).join('')}
+<label>P&amp;L ($) *<input id="f_pnl" type="number" step="any"></label><label>R multiple (blank = auto)<input id="f_r" type="number" step="any"></label><label>Grade (execution)<select id="f_gr">${o(['A','B','C','D'])}</select></label><label>Followed my plan?<select id="f_pl"><option value="yes">Yes</option><option value="no">No</option></select></label>
+<label>Emotion before<select id="f_eb">${o(EM)}</select></label><label>Emotion after<select id="f_ea">${o(EM)}</select></label></div>
+<label>Mistakes</label><div class="chips" id="f_mi">${MI.map(x=>`<label class="ch"><input type="checkbox" value="${x}"> ${x}</label>`).join('')}</div>
+<label>Reasoning and lesson<textarea id="f_les" rows="3"></textarea></label>
+<label class="drop">Paste (Ctrl+V or Cmd+V), or tap to add screenshots<input type="file" accept="image/*" multiple hidden onchange="addFiles(this.files)"></label><div id="pv"></div><p id="fe" class="r"></p>
+<div class="row"><button onclick="$('#ov').innerHTML=''">Cancel</button><button class="pri" onclick="saveT()">Save trade</button></div></div></div>`}
+function addFiles(fl){[...fl].forEach(fi=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,1000/im.width),c=document.createElement('canvas');c.width=im.width*sc;c.height=im.height*sc;c.getContext('2d').drawImage(im,0,0,c.width,c.height);pics.push({src:c.toDataURL('image/jpeg',.65),tag:'Before'});pv()};im.src=r.result};r.readAsDataURL(fi)})}
+document.addEventListener('paste',e=>{if($('#f_pair'))addFiles([...(e.clipboardData?e.clipboardData.files:[])].filter(x=>x.type.startsWith('image/')))});
+function pv(){const e=$('#pv');if(e)e.innerHTML=pics.map((p,i)=>`<div class="pp"><img src="${p.src}"><select onchange="pics[${i}].tag=this.value">${TG.map(x=>`<option ${x===p.tag?'selected':''}>${x}</option>`).join('')}</select><button onclick="pics.splice(${i},1);pv()">Remove</button></div>`).join('')}
+function saveT(){const v=i=>$('#f_'+i).value,pair=v('pair').trim().toUpperCase(),pnl=parseFloat(v('pnl'));if(!pair||isNaN(pnl)){$('#fe').textContent='Pair and P&L are required.';return}
+const en=parseFloat(v('en')),sl=parseFloat(v('sl2')),ex=parseFloat(v('ex'));let r=v('r')!==''?parseFloat(v('r')):'';
+if(r===''&&[en,sl,ex].every(isFinite)&&en!==sl)r=(ex-en)*(v('dir')==='Long'?1:-1)/Math.abs(en-sl);
+S.trades.push({id:uid(),acc:v('acc'),date:v('date')||T0(),pair,dir:v('dir'),ses:v('ses'),set:v('set').trim(),en:v('en'),sl:v('sl2'),tp:v('tp'),ex:v('ex'),pnl,rk:v('rk'),r,gr:v('gr'),eb:v('eb'),ea:v('ea'),plan:v('pl'),mist:[...document.querySelectorAll('#f_mi input:checked')].map(x=>x.value),les:v('les').trim(),pics:[...pics]});
+save();$('#ov').innerHTML='';tab='jr';render()}
+/* backup */
+function bmsg(x){const e=$('#bm');if(e)e.textContent=x}
+async function dl(n,d){try{const x=await (window.claude&&window.claude.use?window.claude.use('downloads'):null);if(x)await x.save({filename:n,data:d});else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d]));a.download=n;document.body.appendChild(a);a.click();a.remove()}bmsg('Saved '+n+'.');return 1}catch(e){bmsg(e&&e.code==='declined'?'Download cancelled.':'Downloads aren’t available in this view. Open the artifact in claude.ai to export.')}}
+async function expJ(){if(await dl('journal-backup-'+T0()+'.json',JSON.stringify(S))){S.lastBackup=Date.now();put();render();bmsg('Backup saved.')}}
+function expC(){const h=['date','account','pair','direction','session','setup','entry','stop','target','exit','pnl','risk_pct','r','grade','emotion_before','emotion_after','plan_followed','mistakes','lesson'],q=x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"';
+dl('trades-'+T0()+'.csv',[h.join(',')].concat(S.trades.map(t=>[t.date,(S.accounts.find(a=>a.id===t.acc)||{}).name,t.pair,t.dir,t.ses,t.set,t.en,t.sl,t.tp,t.ex,t.pnl,t.rk,t.r,t.gr,t.eb,t.ea,t.plan,t.mist.join('; '),t.les].map(q).join(','))).join('\n'))}
+function restore(fi){if(!fi)return;const r=new FileReader();r.onload=()=>{try{const o=JSON.parse(r.result);if(!Array.isArray(o.trades)||!Array.isArray(o.accounts))throw 0;S=Object.assign({accounts:[],trades:[],daily:{},chk:{},lastBackup:0},o);put();acc='all';render();bmsg('Backup restored.')}catch(e){bmsg('That file isn’t a valid journal backup.')}};r.readAsText(fi)}
+render();load().then(s=>{if(s)S=Object.assign(S,s);render()});
+</script></body></html>
